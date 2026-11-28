@@ -45,11 +45,23 @@ Los archivos originales están en la carpeta [`videos`](videos).
 
 <!-- VIDEO: eog-1.mp4 -->
 
+
+https://github.com/user-attachments/assets/565dc90b-0313-4e84-b9a1-27c932a54998
+
+
 ### Mapa de presión
 
 <!-- VIDEO: velostat-1.mp4 -->
 
+
+https://github.com/user-attachments/assets/6cf9b325-146e-401c-aa1e-81e27d556368
+
+
 <!-- VIDEO: velostat-2.mp4 -->
+
+
+https://github.com/user-attachments/assets/7b71dd86-1dd9-486c-9001-d41b6d426e22
+
 
 ## Estructura del repositorio
 
