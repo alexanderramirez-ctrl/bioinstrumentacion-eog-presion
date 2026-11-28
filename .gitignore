@@ -1,0 +1,15 @@
+# KiCad: respaldos y archivos locales
+*-backups/
+*.kicad_prl
+*.lck
+_autosave-*
+fp-info-cache
+*.bak
+
+# Office: archivos temporales al tener un documento abierto
+~$*
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
