@@ -39,7 +39,7 @@ Primera etapa de la cadena de EOG. Capta la diferencia de potencial entre los el
 | Conector | Pines | Uso |
 |---|---|---|
 | **R16 / R15** (borneras) | señal + malla | Electrodos superior o supraorbital (E_SUP, entrada V1) e inferior o infraorbital (E_INF, entrada V2), con su malla conectada al blindaje activo. Al mirar hacia arriba la salida se vuelve positiva. |
-| **R12** (bornera) | señal + malla | Tercer electrodo (pierna derecha). |
+| **R12** (bornera) | señal + malla | Tercer electrodo (Hueso frontal o punto fpz). |
 | **J1** | VCC · V1 · V2 · GND · VEE | Alimentación y puntos de prueba de las entradas después del filtro RFI. |
 | **J2** | VOUT · VEE · GND · VCC | Salida hacia la [etapa 2](../02-filtro-pasa-bajas) y alimentación compartida. |
 | **J3 / J4** | — | Puntos de prueba de VCM y de VOUT. |
