@@ -14,7 +14,7 @@ Primera etapa de la cadena de EOG. Capta la diferencia de potencial entre los el
 | **Amplificador diferencial** | U2C · R3, R7, R8, R9 (10 kΩ) | Resta las dos salidas anteriores con ganancia 1 y elimina el modo común que queda. |
 | **Detección de modo común** | R4, R5 (20 kΩ) · U1A (TL074) | Promedia las salidas de U2A y U2B para obtener el voltaje de modo común (VCM) y lo entrega por un seguidor. |
 | **Blindaje activo** | R17 · borneras de los electrodos | Lleva VCM a la malla de los cables. Así la capacitancia del cable no convierte el ruido común en ruido diferencial. |
-| **Pierna derecha (DRL)** | U1B · R6 (10 kΩ) · R10 (1 MΩ) · R11, R18 (500 kΩ) | Invierte VCM con ganancia −100 y lo inyecta al paciente por el tercer electrodo. Así cancela activamente el voltaje común del cuerpo. Las dos resistencias de 500 kΩ limitan la corriente por seguridad. |
+| **Redireccionamiento de tercer electrodo** | U1B · R6 (10 kΩ) · R10 (1 MΩ) · R11, R18 (500 kΩ) | Invierte VCM con ganancia −100 y lo inyecta al paciente por el tercer electrodo. Así cancela activamente el voltaje común del cuerpo. Las dos resistencias de 500 kΩ limitan la corriente por seguridad. |
 
 **Ganancia total:** 41 × 1 ≈ **41**. Rg está montada en una bornera, así que la ganancia se puede cambiar sin desoldar.
 
