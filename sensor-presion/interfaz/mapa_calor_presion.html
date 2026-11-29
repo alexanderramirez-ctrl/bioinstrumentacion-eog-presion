@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de presión 4×4</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dde3e8;--panel:#f6f8f9;--ink:#17212b;--muted:#5b6775;--line:#c9d1d8;--accent:#0e7c86;--warn:#d98a00;--rec:#b3261e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;max-width:1180px;margin:0 auto;padding:16px;align-items:start}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa5b0}
+.dot.ok{background:#2e9d5b}.dot.wait{background:var(--warn)}
+.mapwrap{position:relative;width:min(100%,calc(100vh - 120px));aspect-ratio:1;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;display:block}
+#empty{position:absolute;left:38px;right:4px;top:38px;bottom:4px;display:grid;place-content:center;text-align:center;color:#cfd6ff;background:rgba(10,15,44,.55);border-radius:8px;padding:24px;pointer-events:none}
+#empty b{display:block;font-size:17px;color:#fff;margin-bottom:6px}
+#msg{min-height:20px;margin:8px 2px 0;color:var(--muted);font-size:13px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.sec{padding:14px 16px;border-top:1px solid var(--line)}
+.sec:first-child{border-top:0}
+.sec h2{font-size:14px;font-weight:600;margin:0 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:500;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:#9aa5b0}
+.btn:focus-visible,select:focus-visible,input:focus-visible,#map:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.rec{background:var(--rec);border-color:var(--rec);color:#fff}
+.btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat span{display:block;color:var(--muted);font-size:12px}
+.stat b{font:500 22px "IBM Plex Mono",monospace}
+.stat small{color:var(--muted);font:400 12px "IBM Plex Mono",monospace}
+select{font:inherit;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+#bar{width:100%;height:14px;display:block;margin-top:10px;border-radius:3px}
+.ticks{display:flex;justify-content:space-between;font:400 12px "IBM Plex Mono",monospace;color:var(--muted);margin-top:3px}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.note i{display:inline-block;width:10px;height:10px;border:2px solid var(--warn);vertical-align:-1px;margin-right:4px;border-radius:2px}
+label.chk{display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer}
+#spark{width:100%;height:90px;display:block;margin-top:6px}
+.selhead{display:flex;justify-content:space-between;align-items:baseline}
+.selhead b{font:500 22px "IBM Plex Mono",monospace}
+@media(max-width:860px){.app{grid-template-columns:1fr}.mapwrap{width:100%}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div>
+    <div class="top">
+      <h1>Mapa de presión 4×4</h1>
+      <span class="chip"><span class="dot" id="dot"></span><span id="status">Sin conexión</span></span>
+    </div>
+    <div class="mapwrap">
+      <canvas id="map" tabindex="0" aria-label="Mapa de calor de presión de la matriz 4 por 4. Haz clic en una celda para ver su historial."></canvas>
+      <div id="empty"><div><b>Sin datos todavía</b>Conecta el Arduino o prueba el modo demo.</div></div>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+  </div>
+
+  <aside class="side">
+    <div class="sec">
+      <h2>Conexión</h2>
+      <div class="row">
+        <button class="btn primary" id="bConn">Conectar Arduino</button>
+        <button class="btn" id="bDemo">Modo demo</button>
+      </div>
+      <p class="note">Cierra el Monitor Serie del IDE antes de conectar. Velocidad: 115200.</p>
+    </div>
+
+    <div class="sec">
+      <h2>Lectura actual</h2>
+      <div class="stats">
+        <div class="stat"><span>Máxima (mmHg)</span><b id="sPeak">0.0</b><br><small id="sPeakCell">—</small></div>
+        <div class="stat"><span>Promedio (mmHg)</span><b id="sMean">0.0</b></div>
+        <div class="stat"><span>Celdas activas</span><b id="sAct">0</b><br><small>≥ 2 mmHg</small></div>
+        <div class="stat"><span>Cuadros por segundo</span><b id="sFps">0.0</b></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Celda seleccionada</h2>
+      <div class="selhead"><span id="selName">F1 · C1</span><b id="selVal">0.0</b></div>
+      <canvas id="spark" aria-label="Historial de presión de la celda seleccionada, últimos 60 segundos"></canvas>
+      <div class="ticks"><span>hace 60 s</span><span id="selMax">máx. 0.0</span><span>ahora</span></div>
+    </div>
+
+    <div class="sec">
+      <h2>Escala de color</h2>
+      <select id="scale" aria-label="Escala de color">
+        <option value="100">Fija 0–100 mmHg (rango calibrado)</option>
+        <option value="50">Fija 0–50 mmHg</option>
+        <option value="25">Fija 0–25 mmHg</option>
+        <option value="auto">Automática</option>
+      </select>
+      <canvas id="bar" aria-hidden="true"></canvas>
+      <div class="ticks"><span>0</span><span id="vmaxTxt">100 mmHg</span></div>
+      <p class="note"><i></i>Borde ámbar: celda fuera del rango calibrado (&gt; 100 mmHg).</p>
+    </div>
+
+    <div class="sec">
+      <h2>Vista</h2>
+      <label class="chk"><input type="checkbox" id="oSmooth" checked> Suavizar entre celdas</label>
+      <label class="chk"><input type="checkbox" id="oVals" checked> Mostrar valores</label>
+      <label class="chk"><input type="checkbox" id="oCop" checked> Centro de presión</label>
+      <label class="chk"><input type="checkbox" id="oFx"> Invertir horizontal</label>
+      <label class="chk"><input type="checkbox" id="oFy"> Invertir vertical</label>
+    </div>
+
+    <div class="sec">
+      <h2>Sesión</h2>
+      <div class="row">
+        <button class="btn" id="bPause">Pausar vista</button>
+        <button class="btn" id="bRec">Grabar CSV</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+const P_MAX = 100, ACTIVE = 2, WINDOW_MS = 60000;
+const $ = id => document.getElementById(id);
+const stops = [[0,[10,15,44]],[.25,[75,29,122]],[.5,[181,54,90]],[.75,[245,138,31]],[1,[251,243,166]]];
+function cmap(t){
+  t = Math.min(1, Math.max(0, t));
+  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) {
+    const [t0,a] = stops[i-1], [t1,b] = stops[i], f = (t - t0) / (t1 - t0);
+    return [a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f];
+  }
+  return stops[4][1];
+}
+const lerp = (a,b,t) => a + (b - a) * t;
+
+// ---------- Estado ----------
+const target = new Float32Array(16), shown = new Float32Array(16), over = new Uint8Array(16);
+const view = {smooth:true, values:true, cop:true, flipX:false, flipY:false, scale:'100'};
+let vmaxShown = P_MAX, sel = 0, paused = false, hasData = false, lastFrameT = 0;
+let mode = 'off';            // 'off' | 'serial' | 'demo'
+let hist = [], ft = [], rec = null;
+const idx = (r,c) => (view.flipY ? 3-r : r) * 4 + (view.flipX ? 3-c : c);
+const cellName = i => `F${(i>>2)+1} · C${(i&3)+1}`;
+
+// ---------- Cuadros entrantes ----------
+function pushFrame(p, ov){
+  const t = performance.now();
+  if (rec) rec.rows.push([((t - rec.t0)/1000).toFixed(3), ...p.map(v => v.toFixed(1))]);
+  ft.push(t); if (ft.length > 8) ft.shift();
+  lastFrameT = t;
+  if (paused) return;
+  for (let i = 0; i < 16; i++){ target[i] = Math.max(0, p[i]); over[i] = ov ? ov[i] : (p[i] > P_MAX ? 1 : 0); }
+  hist.push({t, v: Float32Array.from(target)});
+  while (hist.length && t - hist[0].t > WINDOW_MS) hist.shift();
+  if (!hasData){ hasData = true; $('empty').hidden = true; }
+  updateStats();
+}
+
+// Acepta CSV (16 valores por línea) y el formato legible "F1  0.0  1.2 ..."
+let legRows = [];
+function handleLine(line){
+  if (!line) return;
+  if (line.includes(',')){
+    const p = line.split(',').map(Number);
+    if (p.length === 16 && p.every(Number.isFinite)) pushFrame(p);
+    return;
+  }
+  const m = line.match(/^F([1-4])\s+(.+)$/);
+  if (!m) return;
+  const toks = m[2].trim().split(/\s+/);
+  if (toks.length !== 4) return;
+  const r = +m[1] - 1;
+  if (r === 0) legRows = [];
+  legRows[r] = toks.map(t => t.startsWith('>') ? {v:P_MAX, o:1} : {v:parseFloat(t), o:0});
+  if (r === 3 && legRows.length === 4 && legRows.every(Boolean)){
+    const flat = legRows.flat();
+    if (flat.every(x => Number.isFinite(x.v))) pushFrame(flat.map(x => x.v), flat.map(x => x.o));
+    legRows = [];
+  }
+}
+
+// ---------- Web Serial ----------
+let port = null, reader = null, closedPromise = null;
+async function connect(){
+  if (!('serial' in navigator)){ setMsg('Este navegador no soporta Web Serial. Abre el archivo en Chrome o Edge de escritorio.'); return; }
+  stopDemo();
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+  } catch (e){ port = null; setMsg('No se pudo abrir el puerto: ' + e.message + ' (¿está abierto el Monitor Serie?)'); return; }
+  setMode('serial'); setMsg('');
+  readLoop();
+}
+async function readLoop(){
+  const dec = new TextDecoderStream();
+  closedPromise = port.readable.pipeTo(dec.writable).catch(() => {});
+  reader = dec.readable.getReader();
+  let buf = '';
+  try {
+    while (true){
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0){ handleLine(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+      if (buf.length > 4000) buf = '';
+    }
+  } catch (e){ setMsg('Conexión interrumpida: ' + e.message); }
+  finally {
+    try { reader.releaseLock(); } catch {}
+    try { await closedPromise; } catch {}
+    try { await port.close(); } catch {}
+    port = null; reader = null;
+    if (mode === 'serial') setMode('off');
+  }
+}
+async function disconnect(){ try { await reader?.cancel(); } catch {} }
+
+// ---------- Demo ----------
+let demoTimer = null, demoT = 0;
+function startDemo(){
+  if (mode === 'serial') return;
+  setMode('demo'); setMsg('Datos simulados: no hay Arduino conectado.');
+  demoTimer = setInterval(() => {
+    demoT += .38;
+    const cx = 1.5 + 1.3*Math.sin(demoT*.9), cy = 1.5 + 1.3*Math.cos(demoT*.6), amp = 45 + 35*Math.sin(demoT*.5);
+    const p = [];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++){
+      let v = amp * Math.exp(-((r-cy)**2 + (c-cx)**2) / (2*.55**2));
+      if (Math.sin(demoT*1.7) > 0) v += 18 * Math.exp(-((r-2.8)**2 + (c-.3)**2) / (2*.4**2));
+      v += Math.random() * .4;
+      p.push(v < 1 ? 0 : +v.toFixed(1));
+    }
+    pushFrame(p);
+  }, 380);
+}
+function stopDemo(){ clearInterval(demoTimer); demoTimer = null; if (mode === 'demo'){ setMode('off'); setMsg(''); } }
+
+function setMode(m){
+  mode = m;
+  $('bConn').textContent = m === 'serial' ? 'Desconectar' : 'Conectar Arduino';
+  $('bConn').classList.toggle('primary', m !== 'serial');
+  $('bDemo').textContent = m === 'demo' ? 'Detener demo' : 'Modo demo';
+  $('bDemo').classList.toggle('on', m === 'demo');
+  ft = []; lastFrameT = performance.now();
+}
+
+// ---------- Mensajes y estado ----------
+function setMsg(t){ $('msg').textContent = t; }
+setInterval(() => {
+  const now = performance.now();
+  let fps = 0;
+  if (ft.length >= 2 && now - ft[ft.length-1] < 3000) fps = (ft.length - 1) / ((ft[ft.length-1] - ft[0]) / 1000);
+  $('sFps').textContent = fps.toFixed(1);
+  const dot = $('dot'); dot.className = 'dot';
+  let s = 'Sin conexión';
+  if (mode === 'demo'){ s = 'Modo demo'; dot.classList.add('ok'); }
+  else if (mode === 'serial'){
+    if (now - lastFrameT > 3000){ s = 'Conectado, sin datos'; dot.classList.add('wait'); setMsg('No llegan datos. Revisa los 115200 baudios y que el Monitor Serie del IDE esté cerrado.'); }
+    else { s = 'Arduino conectado'; dot.classList.add('ok'); if ($('msg').textContent.startsWith('No llegan')) setMsg(''); }
+  }
+  $('status').textContent = s;
+  if (rec) $('bRec').textContent = `Detener y guardar (${rec.rows.length})`;
+}, 300);
+
+function updateStats(){
+  let peak = 0, pi = 0, sum = 0, act = 0;
+  for (let i = 0; i < 16; i++){ const v = target[i]; sum += v; if (v > peak){ peak = v; pi = i; } if (v >= ACTIVE) act++; }
+  $('sPeak').textContent = peak.toFixed(1);
+  $('sPeakCell').textContent = peak > 0 ? cellName(pi) : '—';
+  $('sMean').textContent = (sum / 16).toFixed(1);
+  $('sAct').textContent = act;
+  updateSel();
+}
+function updateSel(){
+  $('selName').textContent = cellName(sel);
+  $('selVal').textContent = (over[sel] && target[sel] === P_MAX ? '>100' : target[sel].toFixed(1)) + ' mmHg';
+}
+
+// ---------- Dibujo ----------
+const cv = $('map'), ctx = cv.getContext('2d');
+const sp = $('spark'), sctx = sp.getContext('2d');
+const bar = $('bar'), bctx = bar.getContext('2d');
+let dpr = 1;
+function fit(c){ const w = c.clientWidth, h = c.clientHeight; c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); }
+function resize(){ dpr = window.devicePixelRatio || 1; fit(cv); fit(sp); fit(bar); drawBar(); }
+new ResizeObserver(resize).observe(cv); new ResizeObserver(resize).observe(sp); window.addEventListener('resize', resize);
+
+function geom(){
+  const W = cv.clientWidth, H = cv.clientHeight, m = 38, pad = 4;
+  const size = Math.min(W - m - pad, H - m - pad);
+  return {W, H, x0: m, y0: m, size, cell: size / 4};
+}
+function rr(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r); c.arcTo(x+w, y+h, x, y+h, r); c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath();
+}
+const S = 128, off = document.createElement('canvas'); off.width = off.height = S;
+const octx = off.getContext('2d'), img = octx.createImageData(S, S);
+
+function drawMap(){
+  const {W, H, x0, y0, size, cell} = geom();
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  const vmax = vmaxShown, dv = (r,c) => shown[idx(r,c)];
+  ctx.save(); rr(ctx, x0, y0, size, size, 8); ctx.clip();
+  if (view.smooth){
+    const d = img.data;
+    for (let y = 0; y < S; y++){
+      const fy = Math.min(3, Math.max(0, (y+.5)/S*4 - .5)), r0 = Math.min(2, Math.floor(fy));
+      let ty = fy - r0; ty = ty*ty*(3 - 2*ty);
+      for (let x = 0; x < S; x++){
+        const fx = Math.min(3, Math.max(0, (x+.5)/S*4 - .5)), c0 = Math.min(2, Math.floor(fx));
+        let tx = fx - c0; tx = tx*tx*(3 - 2*tx);
+        const v = lerp(lerp(dv(r0,c0), dv(r0,c0+1), tx), lerp(dv(r0+1,c0), dv(r0+1,c0+1), tx), ty);
+        const col = cmap(v / vmax), o = (y*S + x) * 4;
+        d[o] = col[0]; d[o+1] = col[1]; d[o+2] = col[2]; d[o+3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(off, x0, y0, size, size);
+    ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 1; i < 4; i++){ ctx.moveTo(x0 + i*cell, y0); ctx.lineTo(x0 + i*cell, y0 + size); ctx.moveTo(x0, y0 + i*cell); ctx.lineTo(x0 + size, y0 + i*cell); }
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#0a0f2c'; ctx.fillRect(x0, y0, size, size);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++){
+      const k = cmap(dv(r,c) / vmax); ctx.fillStyle = `rgb(${k[0]|0},${k[1]|0},${k[2]|0})`;
+      ctx.fillRect(x0 + c*cell + 1.5, y0 + r*cell + 1.5, cell - 3, cell - 3);
+    }
+  }
+  ctx.restore();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++){
+    const i = idx(r,c), cx = x0 + (c+.5)*cell, cy = y0 + (r+.5)*cell;
+    if (over[i]){ ctx.strokeStyle = '#d98a00'; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + c*cell + 2, y0 + r*cell + 2, cell - 4, cell - 4); }
+    if (view.values){
+      const k = cmap(shown[i] / vmax), lum = .299*k[0] + .587*k[1] + .114*k[2];
+      ctx.fillStyle = lum < 140 ? '#fff' : '#111'; ctx.globalAlpha = target[i] < .05 ? .5 : 1;
+      ctx.font = `500 ${Math.max(12, cell*.17)}px "IBM Plex Mono",monospace`;
+      ctx.fillText(over[i] && target[i] === P_MAX ? '>100' : target[i].toFixed(1), cx, cy);
+      ctx.globalAlpha = 1;
+    }
+    if (i === sel){
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 5; ctx.strokeRect(x0 + c*cell + 4, y0 + r*cell + 4, cell - 8, cell - 8);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.strokeRect(x0 + c*cell + 4, y0 + r*cell + 4, cell - 8, cell - 8);
+    }
+  }
+  if (view.cop){
+    let sw = 0, sx = 0, sy = 0;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++){ const w = shown[idx(r,c)]; sw += w; sx += w*(c+.5); sy += w*(r+.5); }
+    if (sw > 2){
+      const px = x0 + sx/sw*cell, py = y0 + sy/sw*cell;
+      for (const [col, lw] of [['rgba(0,0,0,.6)', 5], ['#fff', 2.5]]){
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+        ctx.arc(px, py, 9, 0, Math.PI*2); ctx.moveTo(px-14, py); ctx.lineTo(px+14, py); ctx.moveTo(px, py-14); ctx.lineTo(px, py+14); ctx.stroke();
+      }
+    }
+  }
+  ctx.fillStyle = '#5b6775'; ctx.font = '500 12px "IBM Plex Mono",monospace';
+  for (let c = 0; c < 4; c++) ctx.fillText('C' + ((view.flipX ? 3-c : c) + 1), x0 + (c+.5)*cell, y0 - 16);
+  for (let r = 0; r < 4; r++) ctx.fillText('F' + ((view.flipY ? 3-r : r) + 1), x0 - 18, y0 + (r+.5)*cell);
+}
+
+function drawBar(){
+  const w = bar.clientWidth, h = bar.clientHeight;
+  bctx.setTransform(dpr,0,0,dpr,0,0);
+  const g = bctx.createLinearGradient(0, 0, w, 0);
+  for (const [t, c] of stops) g.addColorStop(t, `rgb(${c[0]},${c[1]},${c[2]})`);
+  bctx.fillStyle = g; bctx.fillRect(0, 0, w, h);
+}
+
+function drawSpark(now){
+  const w = sp.clientWidth, h = sp.clientHeight;
+  sctx.setTransform(dpr,0,0,dpr,0,0); sctx.clearRect(0,0,w,h);
+  sctx.fillStyle = '#fff'; sctx.fillRect(0,0,w,h);
+  sctx.strokeStyle = '#c9d1d8'; sctx.lineWidth = 1; sctx.strokeRect(.5,.5,w-1,h-1);
+  const pts = hist.map(f => [f.t, f.v[sel]]);
+  let mx = 10; for (const p of pts) if (p[1] > mx) mx = p[1];
+  mx *= 1.1;
+  $('selMax').textContent = 'máx. ' + Math.max(0, ...pts.map(p => p[1]), 0).toFixed(1);
+  if (pts.length < 2) return;
+  const X = t => (t - (now - WINDOW_MS)) / WINDOW_MS * w, Y = v => h - 4 - v / mx * (h - 10);
+  sctx.beginPath(); sctx.moveTo(X(pts[0][0]), h);
+  for (const [t, v] of pts) sctx.lineTo(X(t), Y(v));
+  sctx.lineTo(X(pts[pts.length-1][0]), h); sctx.closePath();
+  sctx.fillStyle = 'rgba(14,124,134,.14)'; sctx.fill();
+  sctx.beginPath(); pts.forEach(([t, v], i) => i ? sctx.lineTo(X(t), Y(v)) : sctx.moveTo(X(t), Y(v)));
+  sctx.strokeStyle = '#0e7c86'; sctx.lineWidth = 1.6; sctx.lineJoin = 'round'; sctx.stroke();
+}
+
+let prev = performance.now(), vmaxTxt = '';
+function tick(now){
+  const dt = now - prev; prev = now;
+  const k = 1 - Math.exp(-dt / 110);
+  for (let i = 0; i < 16; i++) shown[i] += (target[i] - shown[i]) * k;
+  let vt = view.scale === 'auto' ? Math.max(10, Math.max(...target) * 1.1) : +view.scale;
+  vmaxShown += (vt - vmaxShown) * (1 - Math.exp(-dt / 350));
+  const txt = (view.scale === 'auto' ? vmaxShown.toFixed(0) : vt) + ' mmHg';
+  if (txt !== vmaxTxt){ vmaxTxt = txt; $('vmaxTxt').textContent = txt; }
+  drawMap(); drawSpark(now);
+  requestAnimationFrame(tick);
+}
+
+// ---------- Interacción ----------
+cv.addEventListener('pointerdown', e => {
+  const b = cv.getBoundingClientRect(), {x0, y0, cell} = geom();
+  const c = Math.floor((e.clientX - b.left - x0) / cell), r = Math.floor((e.clientY - b.top - y0) / cell);
+  if (r >= 0 && r < 4 && c >= 0 && c < 4){ sel = idx(r, c); updateSel(); }
+});
+$('bConn').onclick = () => mode === 'serial' ? disconnect() : connect();
+$('bDemo').onclick = () => mode === 'demo' ? stopDemo() : startDemo();
+$('bPause').onclick = e => { paused = !paused; e.target.textContent = paused ? 'Reanudar vista' : 'Pausar vista'; e.target.classList.toggle('on', paused); };
+$('bRec').onclick = e => {
+  if (!rec){ rec = {t0: performance.now(), rows: []}; e.target.classList.add('rec'); return; }
+  const head = ['tiempo_s']; for (let i = 1; i <= 4; i++) for (let j = 1; j <= 4; j++) head.push(`F${i}C${j}_mmHg`);
+  const csv = [head, ...rec.rows].map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'}));
+  a.download = 'mapa_presion_' + new Date().toISOString().slice(0,19).replace(/[:T]/g, '-') + '.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+  rec = null; e.target.classList.remove('rec'); e.target.textContent = 'Grabar CSV';
+};
+$('scale').onchange = e => view.scale = e.target.value;
+$('oSmooth').onchange = e => view.smooth = e.target.checked;
+$('oVals').onchange = e => view.values = e.target.checked;
+$('oCop').onchange = e => view.cop = e.target.checked;
+$('oFx').onchange = e => { view.flipX = e.target.checked; };
+$('oFy').onchange = e => { view.flipY = e.target.checked; };
+
+resize(); updateSel(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

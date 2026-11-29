@@ -110,11 +110,13 @@ Los datos y el ajuste están en [`caracterizacion/`](caracterizacion):
 
 ## Interfaz visual
 
-> 🚧 **Próximamente.** Aquí irá la interfaz que muestra el mapa de presión en tiempo real a partir de los datos que envía el Arduino.
+Una página web muestra el mapa de presión en tiempo real: lee el puerto USB del Arduino directamente desde Chrome o Edge, sin instalar nada. Incluye mapa de calor, historial por celda, centro de presión, modo demo y grabación de los datos en CSV.
 
-<!-- INTERFAZ: agregar descripción, captura de pantalla y enlace a la carpeta interfaz/ -->
+<p align="center">
+  <img src="interfaz/captura-demo.png" alt="Interfaz del mapa de presión" width="85%">
+</p>
 
-Los archivos de la interfaz irán en [`interfaz/`](interfaz).
+Instrucciones y detalle de las funciones en [`interfaz/`](interfaz).
 
 ## Esquemático
 
