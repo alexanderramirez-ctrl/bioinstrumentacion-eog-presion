@@ -33,7 +33,7 @@ El velostat es un polímero cargado con carbono cuya resistencia baja al comprim
 | **Transimpedancia** | Un amplificador TL084 por columna mantiene la columna en tierra virtual (método de potencial cero). Así se evita el *ghosting* entre celdas y la corriente de cada celda se convierte en voltaje con Rf = 1 kΩ en paralelo con 10 µF. |
 | **Lectura y calibración** | Un segundo CD4051 multiplexa las columnas hacia un inversor con protección por diodos y luego al ADC del Arduino UNO. El firmware resta una lectura con todas las filas apagadas y convierte la conductancia a presión con el modelo **G = b0 + b1·P**, válido entre 0 y 100 mmHg. |
 
-Todo el sistema está en [`sensor-presion`](sensor-presion): esquemático, PCB, firmware y caracterización del velostat.
+Todo el sistema está en [`sensor-presion`](sensor-presion): esquemático, PCB, firmware, caracterización del velostat e interfaz visual (próximamente).
 
 ---
 

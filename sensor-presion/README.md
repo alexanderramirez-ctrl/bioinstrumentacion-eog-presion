@@ -87,10 +87,34 @@ G (mS) = b0 + b1 · P (mmHg)      →      P = (G − b0) / b1
   <img src="imagenes/calibracion-velostat.png" alt="Curvas de calibración del velostat: resistencia y conductancia frente a presión" width="100%">
 </p>
 
+### Cómo se obtuvo
+
+1. **Medición.** Para cada masa (de 0 a 300 g) se midió la resistencia de la celda 6 veces: 3 al ir cargando y 3 al ir descargando. La presión se calcula como `P = m·g / A`, con A = 2.25 cm².
+2. **Conductancia.** No es una medición aparte: se calcula a partir de las mismas resistencias, `G = 1000 / R` (en mS).
+3. **Ajuste.** Se hizo una regresión lineal por mínimos cuadrados de G frente a P con las 11 masas de 5 a 300 g. Los puntos de 0 y 2 g no entran al ajuste (columna *Usado en el ajuste* de la hoja *Datos*).
+4. **Por qué conductancia y no resistencia.** Al comprimir el velostat aumenta el número de contactos entre sus partículas de carbono, que se comportan como caminos de corriente en paralelo; por eso la conductancia crece aproximadamente en proporción a la fuerza. Un primer ajuste polinomial en escala logarítmica (R² = 0.96) no servía en todo el rango, porque daba una curva que se devolvía por debajo de unos 250 Ω. El modelo lineal en conductancia es monótono y ajusta mejor (R² = 0.993).
+
+**Limitaciones:**
+
+- Se caracterizó una sola celda. Las otras 15 se asumen iguales.
+- La histéresis entre carga y descarga llega hasta ≈ 14 % del fondo de escala, así que la lectura depende un poco de si la presión está subiendo o bajando.
+- La presión calculada supone que la masa se reparte sobre los 2.25 cm² del cruce de cintas.
+
 Los datos y el ajuste están en [`caracterizacion/`](caracterizacion):
 
-- **`caracterizacion-velostat-5-capas.xlsx`:** mediciones (hoja *Datos*), modelo y tabla de conversión (hoja *Calibracion*) y gráficas (hoja *Graficas*).
+- **`caracterizacion-velostat-5-capas.xlsx`:**
+  - hoja *Datos*: mediciones de subida y bajada, presión e histéresis;
+  - hoja *Calibracion*: conductancia, ajuste lineal, error de cada punto y tabla de conversión de resistencia a presión;
+  - hoja *Graficas*: resistencia frente a presión, curva de calibración y conductancia frente a presión con su línea de tendencia.
 - **`caracterizacion-velostat-1-capa.xlsx`:** caracterización inicial con una sola lámina. Se saturaba alrededor de 150 Ω por encima de 100–150 g, y eso motivó el paso a 5 capas.
+
+## Interfaz visual
+
+> 🚧 **Próximamente.** Aquí irá la interfaz que muestra el mapa de presión en tiempo real a partir de los datos que envía el Arduino.
+
+<!-- INTERFAZ: agregar descripción, captura de pantalla y enlace a la carpeta interfaz/ -->
+
+Los archivos de la interfaz irán en [`interfaz/`](interfaz).
 
 ## Esquemático
 
