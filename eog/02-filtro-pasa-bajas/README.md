@@ -50,7 +50,6 @@ Q queda muy cerca de 0.707, el valor de un filtro **Butterworth**: la banda de p
   <img src="imagenes/pcb-3d-perspectiva.png" alt="PCB en perspectiva" width="80%">
 </p>
 
-> Las borneras usan la huella `TerminalBlock_MaiXu_MX126-5.0-02P_1x02_P5.00mm`. KiCad no publica un modelo 3D para esa referencia, así que en las vistas se muestra el de una bornera Phoenix MKDS del mismo paso (5.00 mm) como representación.
 
 ## Conectores
 
