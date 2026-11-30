@@ -93,5 +93,5 @@ Proyecto de KiCad en [`kicad/`](kicad): esquemático (`.kicad_sch`), PCB (`.kica
 > **Antes de fabricar desde este archivo.** El DRC de KiCad marca dos conexiones que en el archivo del PCB no quedaron unidas:
 > - un tramo de la pista de **VCC** en la cara superior (F.Cu) no se conecta con la pista de VCC de la cara inferior;
 > - el pad de tierra de **C3** no queda unido al plano de tierra.
+> - Ambos inconvenientes se solucionaron soldando un cable por debajo de la placa ya revelada para cada tramo no conectado.
 >
-> Si se fabrica de nuevo, hay que unirlas con un puente de cable o corregirlas en el diseño.
