@@ -28,4 +28,3 @@ Sin Arduino, el botón **Modo demo** genera datos simulados para probar la inter
 | **Vista** | Suavizado entre celdas (interpolación bilineal), mostrar u ocultar valores, centro de presión (promedio de las posiciones de las celdas ponderado por su presión) e inversión horizontal o vertical para que el mapa coincida con la orientación física del tapete. |
 | **Sesión** | Pausar la vista sin perder datos y **grabar un CSV** con el tiempo y las 16 presiones de cada cuadro. |
 
-> La página carga sus tipografías desde Google Fonts. Sin internet funciona igual, con la tipografía del sistema.
